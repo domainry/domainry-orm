@@ -21,30 +21,34 @@ func (b *AddColumnBuilder) Build() (string, []any, error) {
 	if b == nil || b.renderer == nil || b.table == "" || b.column.name == "" || b.column.typeOf == nil {
 		return "", nil, fmt.Errorf("SQL add column requires renderer, table, and column")
 	}
+	if b.column.autoIncrement {
+		return "", nil, fmt.Errorf("SQL auto-increment columns must be declared when the table is created")
+	}
 	name, ok := b.renderer.(namedRenderer)
 	if !ok {
 		return "", nil, fmt.Errorf("SQL add column requires a named dialect renderer")
 	}
-	columnType, err := b.column.typeOf.renderColumnType(name.Name())
+	column := b.column.forDialect(name.Name())
+	columnType, err := column.typeOf.renderColumnType(name.Name())
 	if err != nil {
 		return "", nil, err
 	}
 	definition := b.renderer.Identifier(b.column.name) + " " + columnType
-	if b.column.characterSet != "" || b.column.collation != "" {
+	if column.characterSet != "" || column.collation != "" {
 		if name.Name() != dialect.MySQL {
 			return "", nil, fmt.Errorf("SQL table column %q character set and collation require MySQL", b.column.name)
 		}
-		if b.column.characterSet != "" {
-			if !dialect.ValidIdentifier(b.column.characterSet) {
+		if column.characterSet != "" {
+			if !dialect.ValidIdentifier(column.characterSet) {
 				return "", nil, fmt.Errorf("SQL table column %q has invalid character set", b.column.name)
 			}
-			definition += " CHARACTER SET " + b.column.characterSet
+			definition += " CHARACTER SET " + column.characterSet
 		}
-		if b.column.collation != "" {
-			if !dialect.ValidIdentifier(b.column.collation) {
+		if column.collation != "" {
+			if !dialect.ValidIdentifier(column.collation) {
 				return "", nil, fmt.Errorf("SQL table column %q has invalid collation", b.column.name)
 			}
-			definition += " COLLATE " + b.column.collation
+			definition += " COLLATE " + column.collation
 		}
 	}
 	if b.column.notNull {

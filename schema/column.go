@@ -1,6 +1,10 @@
 package schema
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/domainry/domainry-orm/dialect"
+)
 
 type ColumnDefinition struct {
 	name              string
@@ -11,6 +15,30 @@ type ColumnDefinition struct {
 	hasDefaultLiteral bool
 	characterSet      string
 	collation         string
+	autoIncrement     bool
+	asciiKey          bool
+}
+
+// AutoIncrement marks an integer column as a database-generated row identity.
+// The table builder requires it to be the sole primary-key column so every
+// supported dialect has the same semantics.
+func (c ColumnDefinition) AutoIncrement() ColumnDefinition {
+	c.autoIncrement = true
+	return c
+}
+
+// ASCIIKey stores framework identifiers in MySQL's single-byte, case-sensitive
+// character set. Other dialects retain their native text representation.
+func (c ColumnDefinition) ASCIIKey() ColumnDefinition {
+	c.asciiKey = true
+	return c
+}
+
+func (c ColumnDefinition) forDialect(name dialect.Name) ColumnDefinition {
+	if c.asciiKey && name == dialect.MySQL {
+		c.characterSet, c.collation = "ascii", "ascii_bin"
+	}
+	return c
 }
 
 func Column(name string, typeOf ColumnType) ColumnDefinition {

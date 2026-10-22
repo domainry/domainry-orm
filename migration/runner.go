@@ -101,14 +101,7 @@ func Checksum(migration Migration) string {
 }
 
 func (r *Runner) ensureLedger(ctx context.Context) error {
-	statement, arguments, err := schema.NewTable(r.renderer, r.options.LedgerTable).
-		IfNotExists().Columns(
-		schema.Column("version", schema.BigInt()).NotNull(),
-		schema.Column("name", schema.TextKey(191)).NotNull(),
-		schema.Column("checksum", schema.TextKey(64)).NotNull(),
-		schema.Column("dirty", schema.Boolean()).NotNull(),
-		schema.Column("applied_at", schema.BigInt()).NotNull(),
-	).PrimaryKey("version").Build()
+	statement, arguments, err := ledgerTableDDL(r.renderer, r.options.LedgerTable)
 	if err != nil {
 		return fmt.Errorf("build migration ledger: %w", err)
 	}
@@ -116,6 +109,17 @@ func (r *Runner) ensureLedger(ctx context.Context) error {
 		return fmt.Errorf("prepare migration ledger: %w", err)
 	}
 	return nil
+}
+
+func ledgerTableDDL(renderer query.Renderer, table string) (string, []any, error) {
+	return schema.NewTableWithRequiredColumns(renderer, table, schema.Column("id", schema.BigInt()).NotNull().AutoIncrement()).
+		IfNotExists().Columns(
+		schema.Column("version", schema.BigInt()).NotNull(),
+		schema.Column("name", schema.TextKey(191)).NotNull(),
+		schema.Column("checksum", schema.TextKey(64)).NotNull(),
+		schema.Column("dirty", schema.Boolean()).NotNull(),
+		schema.Column("applied_at", schema.BigInt()).NotNull(),
+	).PrimaryKey("id").Unique("version").Build()
 }
 
 func (r *Runner) applyOne(ctx context.Context, migration Migration) error {

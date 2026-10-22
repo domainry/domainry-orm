@@ -19,6 +19,11 @@ type portableColumnType struct {
 	keyString bool
 }
 
+func isAutoIncrementType(value ColumnType) bool {
+	typeOf, ok := value.(portableColumnType)
+	return ok && (typeOf.name == "BIGINT" || typeOf.name == "INTEGER") && !typeOf.keyString
+}
+
 func Text() ColumnType      { return portableColumnType{name: "TEXT"} }
 func LongText() ColumnType  { return portableColumnType{name: "LONGTEXT"} }
 func BigInt() ColumnType    { return portableColumnType{name: "BIGINT"} }
@@ -31,11 +36,19 @@ func Date() ColumnType      { return portableColumnType{name: "DATE"} }
 func Time() ColumnType      { return portableColumnType{name: "TIME"} }
 func Timestamp() ColumnType { return portableColumnType{name: "TIMESTAMP"} }
 func JSON() ColumnType      { return portableColumnType{name: "JSON"} }
-func UUID() ColumnType      { return portableColumnType{name: "UUID"} }
-func Binary() ColumnType    { return portableColumnType{name: "BINARY"} }
+
+// JSONText preserves the JSON text representation on PostgreSQL rather than
+// normalizing it into JSONB. MySQL uses JSON and SQLite uses TEXT.
+func JSONText() ColumnType { return portableColumnType{name: "JSON_TEXT"} }
+func UUID() ColumnType     { return portableColumnType{name: "UUID"} }
+func Binary() ColumnType   { return portableColumnType{name: "BINARY"} }
 
 func Decimal(precision, scale int) ColumnType {
 	return portableColumnType{name: "DECIMAL", precision: precision, scale: scale}
+}
+
+func Numeric(precision, scale int) ColumnType {
+	return portableColumnType{name: "NUMERIC", precision: precision, scale: scale}
 }
 
 func Varchar(length int) ColumnType {
@@ -67,11 +80,11 @@ func (t portableColumnType) renderColumnType(name dialect.Name) (string, error) 
 		}
 		return "VARCHAR(" + strconv.Itoa(t.length) + ")", nil
 	}
-	if t.name == "DECIMAL" {
+	if t.name == "DECIMAL" || t.name == "NUMERIC" {
 		if t.precision < 1 || t.precision > 38 || t.scale < 0 || t.scale > t.precision {
 			return "", fmt.Errorf("SQL decimal precision must be between 1 and 38 and scale between 0 and precision")
 		}
-		return "DECIMAL(" + strconv.Itoa(t.precision) + "," + strconv.Itoa(t.scale) + ")", nil
+		return t.name + "(" + strconv.Itoa(t.precision) + "," + strconv.Itoa(t.scale) + ")", nil
 	}
 	switch t.name {
 	case "TEXT", "BIGINT", "INTEGER", "SMALLINT", "BOOLEAN", "REAL", "DATE", "TIME", "TIMESTAMP":
@@ -94,6 +107,13 @@ func (t portableColumnType) renderColumnType(name dialect.Name) (string, error) 
 			return "JSON", nil
 		case dialect.SQLite:
 			return "TEXT", nil
+		}
+	case "JSON_TEXT":
+		if name == dialect.SQLite {
+			return "TEXT", nil
+		}
+		if name == dialect.MySQL || name == dialect.Postgres {
+			return "JSON", nil
 		}
 	case "UUID":
 		if name == dialect.Postgres {

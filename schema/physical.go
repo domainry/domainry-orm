@@ -11,10 +11,11 @@ type PhysicalTable struct {
 }
 
 type PhysicalColumn struct {
-	Name       string
-	Type       string
-	Nullable   bool
-	PrimaryKey bool
+	Name          string
+	Type          string
+	Nullable      bool
+	PrimaryKey    bool
+	AutoIncrement bool
 }
 
 // PhysicalTable projects the exact physical table shape from the same
@@ -33,6 +34,7 @@ func (b *TableBuilder) PhysicalTable() (PhysicalTable, error) {
 	if err != nil {
 		return PhysicalTable{}, err
 	}
+	columns = orderedColumns(columns, b.constraints, b.identityColumns)
 	primary := map[string]struct{}{}
 	for _, constraint := range b.constraints {
 		if constraint.kind == "PRIMARY KEY" {
@@ -50,8 +52,11 @@ func (b *TableBuilder) PhysicalTable() (PhysicalTable, error) {
 		if err != nil {
 			return PhysicalTable{}, err
 		}
+		if column.autoIncrement && named.Name() == "sqlite" {
+			physical = "INTEGER"
+		}
 		_, isPrimary := primary[strings.ToLower(column.name)]
-		result.Columns[index] = PhysicalColumn{Name: column.name, Type: physical, Nullable: !column.notNull, PrimaryKey: isPrimary}
+		result.Columns[index] = PhysicalColumn{Name: column.name, Type: physical, Nullable: !column.notNull, PrimaryKey: isPrimary, AutoIncrement: column.autoIncrement}
 	}
 	return result, nil
 }
