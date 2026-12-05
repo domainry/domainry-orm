@@ -14,7 +14,7 @@ table := schema.NewTable(renderer, "migration_lock").
 ```
 
 Use `recordschema.NewTable` when a table is a Domainry Record and therefore
-requires the canonical workspace, identity, timestamp, deletion, extension,
+requires the canonical tenant, identity, timestamp, deletion, extension,
 and actor columns.
 
 Tables declaring an auto-increment `id` use a stable physical field order:

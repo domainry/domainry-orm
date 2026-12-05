@@ -24,7 +24,7 @@ func TestTableContainsOnlyDeclaredColumns(t *testing.T) {
 	if len(args) != 0 {
 		t.Fatalf("DDL must not bind arguments: %#v", args)
 	}
-	if strings.Contains(statement, "workspace_id") || strings.Contains(statement, "created_at") {
+	if strings.Contains(statement, "tenant_id") || strings.Contains(statement, "created_at") {
 		t.Fatalf("generic schema declaration injected Record columns: %s", statement)
 	}
 	if want := `CREATE TABLE "migration_lock" ("name" TEXT NOT NULL, PRIMARY KEY ("name"))`; statement != want {
@@ -156,7 +156,7 @@ func TestPhysicalColumnsFollowIdentityBusinessStateAuditOrder(t *testing.T) {
 		schema.Column("status", schema.TextKey(32)),
 		schema.Column("name", schema.TextKey(255)),
 		schema.Column("parent_id", schema.TextKey(64)),
-		schema.Column("workspace_id", schema.TextKey(64)),
+		schema.Column("tenant_id", schema.TextKey(64)),
 		schema.Column("widget_id", schema.TextKey(64)),
 		schema.Column("created_at", schema.BigInt()),
 	).PrimaryKey("id").Unique("widget_id").PhysicalTable()
@@ -167,7 +167,7 @@ func TestPhysicalColumnsFollowIdentityBusinessStateAuditOrder(t *testing.T) {
 	for index, column := range physical.Columns {
 		names[index] = column.Name
 	}
-	want := []string{"id", "widget_id", "workspace_id", "parent_id", "name", "status", "created_at", "updated_at", "updated_by", "payload_json"}
+	want := []string{"id", "widget_id", "tenant_id", "parent_id", "name", "status", "created_at", "updated_at", "updated_by", "payload_json"}
 	if !slices.Equal(names, want) {
 		t.Fatalf("physical columns=%v want=%v", names, want)
 	}
@@ -180,8 +180,8 @@ func TestAutoIncrementRequiresSolePrimaryKey(t *testing.T) {
 	}
 	_, _, err = schema.NewTable(renderer, "widgets").Columns(
 		schema.Column("id", schema.BigInt()).NotNull().AutoIncrement(),
-		schema.Column("workspace_id", schema.TextKey(255)).NotNull(),
-	).PrimaryKey("workspace_id", "id").Build()
+		schema.Column("tenant_id", schema.TextKey(255)).NotNull(),
+	).PrimaryKey("tenant_id", "id").Build()
 	if err == nil || !strings.Contains(err.Error(), "sole primary key") {
 		t.Fatalf("expected sole-primary-key validation, got %v", err)
 	}
@@ -194,7 +194,7 @@ func TestExplicitIdentityOrderingWithSeparateUniqueIndex(t *testing.T) {
 			t.Fatal(err)
 		}
 		builder := schema.NewTable(renderer, "deliveries").Columns(
-			schema.Column("workspace_id", schema.TextKey(64)),
+			schema.Column("tenant_id", schema.TextKey(64)),
 			schema.Column("delivery_id", schema.TextKey(64)),
 			schema.Column("id", schema.BigInt()).NotNull().AutoIncrement(),
 		).PrimaryKey("id").IdentityColumns("delivery_id")
@@ -202,7 +202,7 @@ func TestExplicitIdentityOrderingWithSeparateUniqueIndex(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := []string{physical.Columns[0].Name, physical.Columns[1].Name, physical.Columns[2].Name}; !slices.Equal(got, []string{"id", "delivery_id", "workspace_id"}) {
+		if got := []string{physical.Columns[0].Name, physical.Columns[1].Name, physical.Columns[2].Name}; !slices.Equal(got, []string{"id", "delivery_id", "tenant_id"}) {
 			t.Fatalf("%s column order=%v", driver, got)
 		}
 		statement, _, err := builder.Build()
@@ -216,8 +216,8 @@ func TestExplicitIdentityOrderingWithSeparateUniqueIndex(t *testing.T) {
 }
 
 func TestColumnOrderIsStableAndDoesNotInventRelationshipIdentity(t *testing.T) {
-	names := []string{"config_json", "updated_at", "role_id", "name", "workspace_id", "user_id", "id", "created_at", "status", "label"}
-	want := []string{"id", "workspace_id", "role_id", "user_id", "name", "label", "status", "created_at", "updated_at", "config_json"}
+	names := []string{"config_json", "updated_at", "role_id", "name", "tenant_id", "user_id", "id", "created_at", "status", "label"}
+	want := []string{"id", "tenant_id", "role_id", "user_id", "name", "label", "status", "created_at", "updated_at", "config_json"}
 	got := schema.OrderColumnNames(names)
 	if !slices.Equal(got, want) || !slices.Equal(schema.OrderColumnNames(got), want) {
 		t.Fatalf("column order=%v want=%v", got, want)

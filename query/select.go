@@ -36,8 +36,8 @@ type SelectBuilder struct {
 	locking       string
 	combinations  []combination
 	required      []Predicate
-	workspaceMode bool
-	workspaceID   string
+	tenantMode    bool
+	tenantID      string
 	buildError    error
 }
 
@@ -123,8 +123,8 @@ func (b *SelectBuilder) OrderBy(orders ...Order) *SelectBuilder {
 func (b *SelectBuilder) Limit(limit int) *SelectBuilder { b.limit = limit; return b }
 func (b *SelectBuilder) Offset(offset int) *SelectBuilder {
 	b.offset = offset
-	if b.workspaceMode && offset > 0 {
-		b.buildError = fmt.Errorf("SQL workspace pagination requires an ID cursor; OFFSET is not allowed")
+	if b.tenantMode && offset > 0 {
+		b.buildError = fmt.Errorf("SQL tenant pagination requires an ID cursor; OFFSET is not allowed")
 	}
 	return b
 }
@@ -298,12 +298,12 @@ func (b *SelectBuilder) render(context *renderContext, topLevel bool) (string, e
 	}
 	predicate := b.predicate
 	required := append([]Predicate(nil), b.required...)
-	if b.workspaceMode {
-		workspacePredicate := Predicate(Equal(WorkspaceIDColumn, b.workspaceID))
+	if b.tenantMode {
+		tenantPredicate := Predicate(Equal(TenantIDColumn, b.tenantID))
 		if b.alias != "" {
-			workspacePredicate = EqualValue(QualifiedColumn(b.alias, WorkspaceIDColumn), b.workspaceID)
+			tenantPredicate = EqualValue(QualifiedColumn(b.alias, TenantIDColumn), b.tenantID)
 		}
-		required = append([]Predicate{workspacePredicate}, required...)
+		required = append([]Predicate{tenantPredicate}, required...)
 	}
 	if len(required) > 0 {
 		parts := append([]Predicate(nil), required...)

@@ -138,9 +138,9 @@ func TestSelectCTE(t *testing.T) {
 
 func TestSelectBuildWithOffset(t *testing.T) {
 	sql, args, err := query.NewSelectBuilder(postgresRenderer(t), "events").Columns("id").
-		Where(query.And(query.Equal("workspace_id", "workspace"), query.Equal("status", "open"))).
+		Where(query.And(query.Equal("tenant_id", "tenant"), query.Equal("status", "open"))).
 		BuildWithOffset(3)
-	assertSQL(t, sql, args, err, `SELECT "id" FROM "events" WHERE ("workspace_id" = $4 AND "status" = $5)`, []any{"workspace", "open"})
+	assertSQL(t, sql, args, err, `SELECT "id" FROM "events" WHERE ("tenant_id" = $4 AND "status" = $5)`, []any{"tenant", "open"})
 	if _, _, err := query.NewSelectBuilder(postgresRenderer(t), "events").Columns("id").BuildWithOffset(-1); err == nil {
 		t.Fatal("negative select argument offset accepted")
 	}

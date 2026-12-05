@@ -25,8 +25,22 @@ func TestRecordTableInjectsCanonicalSystemColumns(t *testing.T) {
 			t.Fatalf("Record table is missing %q: %s", name, statement)
 		}
 	}
-	if !strings.HasPrefix(statement, `CREATE TABLE "customers" ("id" `) || strings.Index(statement, `"workspace_id"`) > strings.Index(statement, `"display_name"`) || strings.Index(statement, `"display_name"`) > strings.Index(statement, `"created_at"`) {
+	if !strings.HasPrefix(statement, `CREATE TABLE "customers" ("id" `) || strings.Index(statement, `"tenant_id"`) > strings.Index(statement, `"display_name"`) || strings.Index(statement, `"display_name"`) > strings.Index(statement, `"created_at"`) {
 		t.Fatalf("Record columns must follow identity, scope, business and audit order: %s", statement)
+	}
+}
+
+func TestWorkspaceObjectKeepsTenantAndBusinessIdentityColumnsDistinct(t *testing.T) {
+	renderer, err := dialect.ParseRenderer("sqlite", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	statement, _, err := recordschema.NewTable(renderer, "workspace").Build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(statement, `"tenant_id" TEXT`) != 1 || strings.Count(statement, `"workspace_id" TEXT`) != 1 {
+		t.Fatalf("workspace object must contain distinct tenant and business identities: %s", statement)
 	}
 }
 

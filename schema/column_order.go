@@ -30,7 +30,7 @@ func columnOrderRank(name string, identities map[string]bool) int {
 		return 1
 	}
 	switch name {
-	case "workspace_id":
+	case "tenant_id":
 		return 10
 	case "installation_id":
 		return 11
@@ -81,7 +81,7 @@ func orderedColumns(columns []ColumnDefinition, constraints []tableConstraint, i
 	for _, constraint := range constraints {
 		if constraint.kind == "UNIQUE" && len(constraint.columns) == 1 {
 			name := constraint.columns[0]
-			if strings.HasSuffix(name, "_id") && name != "workspace_id" && name != "installation_id" && name != "runtime_id" {
+			if strings.HasSuffix(name, "_id") && name != "tenant_id" && name != "installation_id" && name != "runtime_id" {
 				identities = append(identities, name)
 			}
 		}

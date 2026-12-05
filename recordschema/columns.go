@@ -16,7 +16,7 @@ func EntityIDColumn(objectKey string) string {
 func systemColumns(objectKey string) []schema.ColumnDefinition {
 	return []schema.ColumnDefinition{
 		schema.Column(IDColumn, schema.BigInt()).NotNull().AutoIncrement(),
-		schema.Column("workspace_id", schema.TextKey(255)).NotNull(),
+		schema.Column("tenant_id", schema.TextKey(255)).NotNull(),
 		schema.Column(EntityIDColumn(objectKey), schema.TextKey(255)).NotNull(),
 		schema.Column("created_at", schema.BigInt()).NotNull().DefaultValue(0),
 		schema.Column("updated_at", schema.BigInt()).NotNull().DefaultValue(0),
@@ -32,7 +32,7 @@ func systemColumns(objectKey string) []schema.ColumnDefinition {
 // SystemColumnNames returns the stable physical system-column inventory in
 // migration order.
 func SystemColumnNames(objectKey string) []string {
-	return []string{IDColumn, "workspace_id", EntityIDColumn(objectKey), "created_at", "updated_at", "deleted", "ext_info", "create_by", "update_by", "owner_user_id", "owner_org_id"}
+	return []string{IDColumn, "tenant_id", EntityIDColumn(objectKey), "created_at", "updated_at", "deleted", "ext_info", "create_by", "update_by", "owner_user_id", "owner_org_id"}
 }
 
 // SystemColumn returns the canonical definition for one Record system column.

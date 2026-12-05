@@ -23,17 +23,17 @@ type onConflict struct {
 }
 
 type InsertBuilder struct {
-	renderer      Renderer
-	table         string
-	columns       []string
-	rows          [][]any
-	source        *SelectBuilder
-	returning     []string
-	conflict      *onConflict
-	duplicate     []Assignment // MySQL ON DUPLICATE KEY UPDATE
-	workspaceID   string
-	workspaceMode bool
-	buildError    error
+	renderer   Renderer
+	table      string
+	columns    []string
+	rows       [][]any
+	source     *SelectBuilder
+	returning  []string
+	conflict   *onConflict
+	duplicate  []Assignment // MySQL ON DUPLICATE KEY UPDATE
+	tenantID   string
+	tenantMode bool
+	buildError error
 }
 
 func NewInsertBuilder(renderer Renderer, table string) *InsertBuilder {
@@ -99,13 +99,13 @@ func (b *InsertBuilder) Build() (string, []any, error) {
 	if len(b.rows) > 0 && b.source != nil {
 		return "", nil, fmt.Errorf("SQL insert cannot combine values and a source query")
 	}
-	if b.workspaceMode && b.source != nil {
-		return "", nil, fmt.Errorf("SQL workspace insert does not support a SELECT source")
+	if b.tenantMode && b.source != nil {
+		return "", nil, fmt.Errorf("SQL tenant insert does not support a SELECT source")
 	}
-	if b.workspaceMode {
+	if b.tenantMode {
 		for _, column := range b.columns {
-			if strings.EqualFold(strings.TrimSpace(column), WorkspaceIDColumn) {
-				return "", nil, fmt.Errorf("SQL workspace insert owns the workspace_id column")
+			if strings.EqualFold(strings.TrimSpace(column), TenantIDColumn) {
+				return "", nil, fmt.Errorf("SQL tenant insert owns the tenant_id column")
 			}
 		}
 	}
@@ -114,10 +114,10 @@ func (b *InsertBuilder) Build() (string, []any, error) {
 	for index := range b.rows {
 		rowsData[index] = append([]any(nil), b.rows[index]...)
 	}
-	if b.workspaceMode {
-		columnNames = append([]string{"workspace_id"}, columnNames...)
+	if b.tenantMode {
+		columnNames = append([]string{"tenant_id"}, columnNames...)
 		for index := range rowsData {
-			rowsData[index] = append([]any{b.workspaceID}, rowsData[index]...)
+			rowsData[index] = append([]any{b.tenantID}, rowsData[index]...)
 		}
 	}
 	context := &renderContext{renderer: b.renderer}

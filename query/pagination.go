@@ -40,7 +40,7 @@ func (b *SelectBuilder) FirstPage(limit int, orders ...KeysetOrder) *SelectBuild
 // NextPage applies a lexicographic keyset predicate. cursorID is required and
 // supplies the final ID value using its native database type. values must
 // contain each preceding sort value, normally resolved from the cursor row
-// inside the same workspace.
+// inside the same tenant.
 func (b *SelectBuilder) NextPage(cursorID any, limit int, values map[string]any, orders ...KeysetOrder) *SelectBuilder {
 	if text, ok := cursorID.(string); ok {
 		cursorID = strings.TrimSpace(text)

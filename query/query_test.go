@@ -44,12 +44,12 @@ func TestPublishedExpressionCompatibility(t *testing.T) {
 func TestPrepareSQLFragments(t *testing.T) {
 	renderer := postgresRenderer(t)
 	predicate, args, err := query.PreparePredicate(renderer, query.And(
-		query.Equal("workspace_id", "workspace"), query.In("status", "open", "closed"),
+		query.Equal("tenant_id", "tenant"), query.In("status", "open", "closed"),
 	), 3)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if predicate != `("workspace_id" = $4 AND "status" IN ($5, $6))` || len(args) != 3 {
+	if predicate != `("tenant_id" = $4 AND "status" IN ($5, $6))` || len(args) != 3 {
 		t.Fatalf("unexpected prepared predicate: %s %#v", predicate, args)
 	}
 	order, err := query.PrepareOrderBy(renderer, query.Descending("created_at"), query.Ascending("id"))
@@ -87,9 +87,9 @@ func TestBuildersRenderAcrossSupportedDialects(t *testing.T) {
 		updateSQL string
 		deleteSQL string
 	}{
-		{"sqlite", `SELECT "id", "name" FROM "records" WHERE ("workspace_id" = ? AND "status" IN (?, ?)) ORDER BY "created_at" DESC LIMIT ? OFFSET ?`, `INSERT INTO "records" ("id", "name") VALUES (?, ?), (?, ?)`, `UPDATE "records" SET "name" = ?, "revision" = "revision" + ? WHERE "id" = ?`, `DELETE FROM "records" WHERE "id" = ?`},
-		{"mysql", "SELECT `id`, `name` FROM `records` WHERE (`workspace_id` = ? AND `status` IN (?, ?)) ORDER BY `created_at` DESC LIMIT ? OFFSET ?", "INSERT INTO `records` (`id`, `name`) VALUES (?, ?), (?, ?)", "UPDATE `records` SET `name` = ?, `revision` = `revision` + ? WHERE `id` = ?", "DELETE FROM `records` WHERE `id` = ?"},
-		{"postgres", `SELECT "id", "name" FROM "records" WHERE ("workspace_id" = $1 AND "status" IN ($2, $3)) ORDER BY "created_at" DESC LIMIT $4 OFFSET $5`, `INSERT INTO "records" ("id", "name") VALUES ($1, $2), ($3, $4)`, `UPDATE "records" SET "name" = $1, "revision" = "revision" + $2 WHERE "id" = $3`, `DELETE FROM "records" WHERE "id" = $1`},
+		{"sqlite", `SELECT "id", "name" FROM "records" WHERE ("tenant_id" = ? AND "status" IN (?, ?)) ORDER BY "created_at" DESC LIMIT ? OFFSET ?`, `INSERT INTO "records" ("id", "name") VALUES (?, ?), (?, ?)`, `UPDATE "records" SET "name" = ?, "revision" = "revision" + ? WHERE "id" = ?`, `DELETE FROM "records" WHERE "id" = ?`},
+		{"mysql", "SELECT `id`, `name` FROM `records` WHERE (`tenant_id` = ? AND `status` IN (?, ?)) ORDER BY `created_at` DESC LIMIT ? OFFSET ?", "INSERT INTO `records` (`id`, `name`) VALUES (?, ?), (?, ?)", "UPDATE `records` SET `name` = ?, `revision` = `revision` + ? WHERE `id` = ?", "DELETE FROM `records` WHERE `id` = ?"},
+		{"postgres", `SELECT "id", "name" FROM "records" WHERE ("tenant_id" = $1 AND "status" IN ($2, $3)) ORDER BY "created_at" DESC LIMIT $4 OFFSET $5`, `INSERT INTO "records" ("id", "name") VALUES ($1, $2), ($3, $4)`, `UPDATE "records" SET "name" = $1, "revision" = "revision" + $2 WHERE "id" = $3`, `DELETE FROM "records" WHERE "id" = $1`},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -97,8 +97,8 @@ func TestBuildersRenderAcrossSupportedDialects(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			selectSQL, selectArgs, err := query.NewSelectBuilder(renderer, "records").Columns("id", "name").Where(query.And(query.Equal("workspace_id", "workspace"), query.In("status", "active", "pending"))).OrderBy(query.Descending("created_at")).Limit(25).Offset(50).Build()
-			if err != nil || selectSQL != test.selectSQL || !reflect.DeepEqual(selectArgs, []any{"workspace", "active", "pending", 25, 50}) {
+			selectSQL, selectArgs, err := query.NewSelectBuilder(renderer, "records").Columns("id", "name").Where(query.And(query.Equal("tenant_id", "tenant"), query.In("status", "active", "pending"))).OrderBy(query.Descending("created_at")).Limit(25).Offset(50).Build()
+			if err != nil || selectSQL != test.selectSQL || !reflect.DeepEqual(selectArgs, []any{"tenant", "active", "pending", 25, 50}) {
 				t.Fatalf("select=%q args=%v err=%v", selectSQL, selectArgs, err)
 			}
 			insertSQL, insertArgs, err := query.NewInsertBuilder(renderer, "records").Columns("id", "name").Values("one", "First").Values("two", "Second").Build()

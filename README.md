@@ -5,7 +5,7 @@ Domainry services and embedded modules.
 
 It owns SQL execution contracts, safe identifier handling, schema-qualified
 table names, placeholders, and statement fragments. Product repositories,
-business schemas, migrations, workspace policy, and transaction workflows stay
+business schemas, migrations, tenant policy, and transaction workflows stay
 with their owning modules.
 
 ## Packages
@@ -15,7 +15,7 @@ with their owning modules.
 - `query`: parameterized SELECT/INSERT/UPDATE/DELETE construction across
   SQLite, PostgreSQL and MySQL. See [`query/README.md`](query/README.md).
 - `schema`: portable, domain-neutral table, column, index, and ALTER declarations.
-- `recordschema`: Domainry Record table conventions, including workspace and
+- `recordschema`: Domainry Record table conventions, including tenant and
   audit system columns.
 - `batch`: database-parameter budget and statement batch calculation.
 - `migration`: source-owned migration and physical baseline declarations.

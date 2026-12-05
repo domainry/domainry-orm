@@ -369,9 +369,9 @@ func TestUpdateSQLVariants(t *testing.T) {
 		sql, args, err := query.NewUpdateBuilder(sqliteRenderer(t), "records").
 			Set("name", "Updated").
 			SetExpression("revision", query.Add(query.Column("revision"), query.Value(1))).
-			Where(query.And(query.Equal("workspace_id", "w1"), query.In("status", "a", "b"))).Build()
+			Where(query.And(query.Equal("tenant_id", "w1"), query.In("status", "a", "b"))).Build()
 		assertSQL(t, sql, args, err,
-			`UPDATE "records" SET "name" = ?, "revision" = "revision" + ? WHERE ("workspace_id" = ? AND "status" IN (?, ?))`,
+			`UPDATE "records" SET "name" = ?, "revision" = "revision" + ? WHERE ("tenant_id" = ? AND "status" IN (?, ?))`,
 			[]any{"Updated", 1, "w1", "a", "b"})
 	})
 	t.Run("postgres placeholders", func(t *testing.T) {
@@ -405,9 +405,9 @@ func TestDeleteSQLVariants(t *testing.T) {
 	})
 	t.Run("postgres placeholders", func(t *testing.T) {
 		sql, args, err := query.NewDeleteBuilder(postgresRenderer(t), "records").
-			Where(query.And(query.Equal("workspace_id", "w1"), query.Equal("id", "one"))).Build()
+			Where(query.And(query.Equal("tenant_id", "w1"), query.Equal("id", "one"))).Build()
 		assertSQL(t, sql, args, err,
-			`DELETE FROM "records" WHERE ("workspace_id" = $1 AND "id" = $2)`,
+			`DELETE FROM "records" WHERE ("tenant_id" = $1 AND "id" = $2)`,
 			[]any{"w1", "one"})
 	})
 }
