@@ -59,7 +59,7 @@ func (Profile) ClassifyError(err error) ormdriver.ErrorKind {
 		return ormdriver.ErrorDeadlock
 	case "53300", "57P01", "57P02", "57P03":
 		return ormdriver.ErrorUnavailable
-	case "57014":
+	case "55P03", "57014":
 		return ormdriver.ErrorTimeout
 	default:
 		return ormdriver.ErrorUnknown

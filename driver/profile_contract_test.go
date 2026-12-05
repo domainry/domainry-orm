@@ -39,6 +39,9 @@ func TestProfilesOwnLockCapabilitiesAndErrorClassification(t *testing.T) {
 	if got := postgres.NewProfile().ClassifyError(&pgconn.PgError{Code: "40001"}); got != ormdriver.ErrorSerialization {
 		t.Fatalf("postgres classification=%s", got)
 	}
+	if got := postgres.NewProfile().ClassifyError(&pgconn.PgError{Code: "55P03"}); got != ormdriver.ErrorTimeout {
+		t.Fatalf("postgres lock timeout classification=%s", got)
+	}
 	if got := mysql.NewProfile().ClassifyError(errors.New("Deadlock found when trying to get lock")); got != ormdriver.ErrorDeadlock {
 		t.Fatalf("mysql classification=%s", got)
 	}
