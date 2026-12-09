@@ -123,9 +123,6 @@ func (b *SelectBuilder) OrderBy(orders ...Order) *SelectBuilder {
 func (b *SelectBuilder) Limit(limit int) *SelectBuilder { b.limit = limit; return b }
 func (b *SelectBuilder) Offset(offset int) *SelectBuilder {
 	b.offset = offset
-	if b.tenantMode && offset > 0 {
-		b.buildError = fmt.Errorf("SQL tenant pagination requires an ID cursor; OFFSET is not allowed")
-	}
 	return b
 }
 

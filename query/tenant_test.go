@@ -51,7 +51,7 @@ func TestTenantBuildersKeepMandatoryScope(t *testing.T) {
 	}
 }
 
-func TestTenantBuildersRejectMissingTenantAndOffsetPagination(t *testing.T) {
+func TestTenantBuildersRejectMissingTenantAndEmptyCursor(t *testing.T) {
 	renderer := tenantRenderer(t, dialect.SQLite)
 	if _, _, err := query.NewTenantSelectBuilder(renderer, "orders", " ").Columns("id").Build(); err == nil {
 		t.Fatal("missing tenantID was accepted")
@@ -59,11 +59,20 @@ func TestTenantBuildersRejectMissingTenantAndOffsetPagination(t *testing.T) {
 	if _, _, err := query.NewTenantInsertBuilder(renderer, "orders", "").Columns("id").Values("one").Build(); err == nil {
 		t.Fatal("missing insert tenantID was accepted")
 	}
-	if _, _, err := query.NewTenantSelectBuilder(renderer, "orders", "tenant-a").Columns("id").Offset(5000).Build(); err == nil || !strings.Contains(err.Error(), "ID cursor") {
-		t.Fatalf("tenant OFFSET err=%v", err)
-	}
 	if _, _, err := query.NewTenantSelectBuilder(renderer, "orders", "tenant-a").Columns("id").AfterID(" ").Limit(100).Build(); err == nil || !strings.Contains(err.Error(), "ID cursor") {
 		t.Fatalf("empty cursor err=%v", err)
+	}
+}
+
+func TestTenantSelectSupportsBoundedOffsetPagination(t *testing.T) {
+	renderer := tenantRenderer(t, dialect.Postgres)
+	statement, args, err := query.NewTenantSelectBuilder(renderer, "orders", "tenant-a").
+		Columns("id").OrderBy(query.Ascending("id")).Limit(25).Offset(50).Build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if statement != `SELECT "id" FROM "orders" WHERE ("tenant_id" = $1) ORDER BY "id" ASC LIMIT $2 OFFSET $3` || !reflect.DeepEqual(args, []any{"tenant-a", 25, 50}) {
+		t.Fatalf("offset=%s args=%#v", statement, args)
 	}
 }
 
