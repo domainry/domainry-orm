@@ -29,6 +29,9 @@ func TestSelectRowLocking(t *testing.T) {
 		{"for update skip locked", func(r dialect.Renderer) (string, []any, error) {
 			return query.NewSelectBuilder(r, "jobs").Columns("id").Where(query.Equal("state", "queued")).ForUpdate("SKIP LOCKED").Build()
 		}, `SELECT "id" FROM "jobs" WHERE "state" = ? FOR UPDATE SKIP LOCKED`, []any{"queued"}},
+		{"for update of target skip locked", func(r dialect.Renderer) (string, []any, error) {
+			return query.NewSelectBuilder(r, "jobs").Alias("ready_job").Columns("id").Where(query.Equal("state", "queued")).ForUpdateOf([]string{"ready_job"}, "SKIP LOCKED").Build()
+		}, `SELECT "id" FROM "jobs" AS "ready_job" WHERE "state" = ? FOR UPDATE OF "ready_job" SKIP LOCKED`, []any{"queued"}},
 		{"for update nowait", func(r dialect.Renderer) (string, []any, error) {
 			return query.NewSelectBuilder(r, "jobs").Columns("id").Where(query.Equal("id", 1)).ForUpdate("NOWAIT").Build()
 		}, `SELECT "id" FROM "jobs" WHERE "id" = ? FOR UPDATE NOWAIT`, []any{1}},

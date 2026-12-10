@@ -42,7 +42,7 @@ type Profile interface {
 	TextKeyColumnType(int) string
 	ApplyUpsert(*query.InsertBuilder, []string, ...query.Assignment) (*query.InsertBuilder, error)
 	ApplyReturning(*query.InsertBuilder, ...string) (*query.InsertBuilder, error)
-	ApplyClaimLock(*query.SelectBuilder, bool) (*query.SelectBuilder, error)
+	ApplyClaimLock(*query.SelectBuilder, bool, ...string) (*query.SelectBuilder, error)
 	ApplyCreateIndex(*schema.IndexBuilder) *schema.IndexBuilder
 	IsCreateIndexAlreadyExists(error) bool
 	ClassifyError(error) ErrorKind

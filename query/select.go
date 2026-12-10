@@ -34,6 +34,7 @@ type SelectBuilder struct {
 	offset        int
 	distinct      bool
 	locking       string
+	lockTargets   []string
 	combinations  []combination
 	required      []Predicate
 	tenantMode    bool
@@ -146,18 +147,42 @@ func (b *SelectBuilder) Lateral() *SelectBuilder { b.fromLateral = true; return 
 // clauses. Modifiers such as "NOWAIT" or "SKIP LOCKED" may be supplied.
 func (b *SelectBuilder) ForUpdate(modifiers ...string) *SelectBuilder {
 	b.locking = lockClause("FOR UPDATE", modifiers)
+	b.lockTargets = nil
+	return b
+}
+
+// ForUpdateOf limits a PostgreSQL row lock to the named FROM/JOIN targets.
+// Engine profiles own whether a database uses this targeted form or its
+// engine-specific broad-lock equivalent.
+func (b *SelectBuilder) ForUpdateOf(targets []string, modifiers ...string) *SelectBuilder {
+	b.locking = lockClause("FOR UPDATE", modifiers)
+	b.lockTargets = b.lockTargets[:0]
+	for _, target := range targets {
+		target = strings.TrimSpace(target)
+		if target == "" || !dialect.ValidIdentifier(target) {
+			b.buildError = fmt.Errorf("SQL row lock target %q is invalid", target)
+			return b
+		}
+		b.lockTargets = append(b.lockTargets, target)
+	}
+	if len(b.lockTargets) == 0 {
+		b.buildError = fmt.Errorf("SQL targeted row lock requires at least one target")
+	}
 	return b
 }
 func (b *SelectBuilder) ForNoKeyUpdate(modifiers ...string) *SelectBuilder {
 	b.locking = lockClause("FOR NO KEY UPDATE", modifiers)
+	b.lockTargets = nil
 	return b
 }
 func (b *SelectBuilder) ForShare(modifiers ...string) *SelectBuilder {
 	b.locking = lockClause("FOR SHARE", modifiers)
+	b.lockTargets = nil
 	return b
 }
 func (b *SelectBuilder) ForKeyShare(modifiers ...string) *SelectBuilder {
 	b.locking = lockClause("FOR KEY SHARE", modifiers)
+	b.lockTargets = nil
 	return b
 }
 
@@ -369,7 +394,16 @@ func (b *SelectBuilder) render(context *renderContext, topLevel bool) (string, e
 		if b.locking == "INVALID" {
 			return "", fmt.Errorf("SQL row lock modifier is invalid")
 		}
-		statement += " " + b.locking
+		if len(b.lockTargets) == 0 {
+			statement += " " + b.locking
+		} else {
+			quoted := make([]string, len(b.lockTargets))
+			for index, target := range b.lockTargets {
+				quoted[index] = b.renderer.Identifier(target)
+			}
+			modifiers := strings.TrimPrefix(b.locking, "FOR UPDATE")
+			statement += " FOR UPDATE OF " + strings.Join(quoted, ", ") + modifiers
+		}
 	}
 	return statement, nil
 }

@@ -27,7 +27,7 @@ func (Profile) ApplyUpsert(value *query.InsertBuilder, _ []string, assignments .
 func (Profile) ApplyReturning(*query.InsertBuilder, ...string) (*query.InsertBuilder, error) {
 	return nil, ormdriver.ErrReturningUnsupported
 }
-func (Profile) ApplyClaimLock(value *query.SelectBuilder, skipLocked bool) (*query.SelectBuilder, error) {
+func (Profile) ApplyClaimLock(value *query.SelectBuilder, skipLocked bool, _ ...string) (*query.SelectBuilder, error) {
 	if skipLocked {
 		return value.ForUpdate("SKIP LOCKED"), nil
 	}

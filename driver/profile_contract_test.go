@@ -49,3 +49,35 @@ func TestProfilesOwnLockCapabilitiesAndErrorClassification(t *testing.T) {
 		t.Fatalf("sqlite classification=%s", got)
 	}
 }
+
+func TestProfilesOwnTargetedClaimLockSyntax(t *testing.T) {
+	tests := []struct {
+		profile ormdriver.Profile
+		want    string
+	}{
+		{profile: postgres.NewProfile(), want: `SELECT "ready_job"."id" FROM "jobs" AS "ready_job" LEFT JOIN "claim_turns" AS "ready_turn" ON "ready_turn"."job_id" = "ready_job"."id" FOR UPDATE OF "ready_job" SKIP LOCKED`},
+		{profile: mysql.NewProfile(), want: "SELECT `ready_job`.`id` FROM `jobs` AS `ready_job` LEFT JOIN `claim_turns` AS `ready_turn` ON `ready_turn`.`job_id` = `ready_job`.`id` FOR UPDATE SKIP LOCKED"},
+	}
+	for _, test := range tests {
+		t.Run(string(test.profile.Name()), func(t *testing.T) {
+			renderer, err := dialect.ParseRenderer(string(test.profile.Name()), "", "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			builder := query.NewSelectBuilder(renderer, "jobs").Alias("ready_job").
+				Projections(query.Project(query.QualifiedColumn("ready_job", "id"))).
+				Join(query.LeftJoin("claim_turns", "ready_turn", query.EqualExpressions(query.QualifiedColumn("ready_turn", "job_id"), query.QualifiedColumn("ready_job", "id"))))
+			builder, err = test.profile.ApplyClaimLock(builder, true, "ready_job")
+			if err != nil {
+				t.Fatal(err)
+			}
+			statement, _, err := builder.Build()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if statement != test.want {
+				t.Fatalf("statement = %s, want %s", statement, test.want)
+			}
+		})
+	}
+}

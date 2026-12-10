@@ -27,11 +27,16 @@ func (Profile) ApplyUpsert(value *query.InsertBuilder, keys []string, assignment
 func (Profile) ApplyReturning(value *query.InsertBuilder, columns ...string) (*query.InsertBuilder, error) {
 	return value.Returning(columns...), nil
 }
-func (Profile) ApplyClaimLock(value *query.SelectBuilder, skipLocked bool) (*query.SelectBuilder, error) {
+
+func (Profile) ApplyClaimLock(value *query.SelectBuilder, skipLocked bool, targets ...string) (*query.SelectBuilder, error) {
+	modifiers := make([]string, 0, 1)
 	if skipLocked {
-		return value.ForUpdate("SKIP LOCKED"), nil
+		modifiers = append(modifiers, "SKIP LOCKED")
 	}
-	return value.ForUpdate(), nil
+	if len(targets) != 0 {
+		return value.ForUpdateOf(targets, modifiers...), nil
+	}
+	return value.ForUpdate(modifiers...), nil
 }
 func (Profile) ApplyCreateIndex(value *schema.IndexBuilder) *schema.IndexBuilder {
 	return value.IfNotExists()
